@@ -39,8 +39,9 @@ if [[ ! -x "$uv_bin" ]]; then
 fi
 venv="$runtime_root/venv"
 if [[ ! -x "$venv/bin/python" ]]; then
-    runuser -u "$service_user" -- env HOME="$state_root" UV_CACHE_DIR="$runtime_root/cache" \
-        UV_PYTHON_DOWNLOADS=never "$uv_bin" venv --python /usr/bin/python3 "$venv"
+    runuser -u "$service_user" -- env --chdir="$state_root" HOME="$state_root" \
+        UV_CACHE_DIR="$runtime_root/cache" UV_PYTHON_DOWNLOADS=never \
+        "$uv_bin" venv --no-config --python /usr/bin/python3 "$venv"
 fi
 
 requirements="$repo_root/deploy/requirements.txt"
@@ -52,8 +53,9 @@ for index in \
     https://pypi.tuna.tsinghua.edu.cn/simple
 do
     printf 'Installing dependencies from %s\n' "$index"
-    if runuser -u "$service_user" -- env HOME="$state_root" UV_CACHE_DIR="$runtime_root/cache" \
-        UV_PYTHON_DOWNLOADS=never "$uv_bin" pip install --python "$venv/bin/python" \
+    if runuser -u "$service_user" -- env --chdir="$state_root" HOME="$state_root" \
+        UV_CACHE_DIR="$runtime_root/cache" UV_PYTHON_DOWNLOADS=never \
+        "$uv_bin" pip install --no-config --python "$venv/bin/python" \
         --index-url "$index" -r "$requirements"; then
         installed=1
         break
