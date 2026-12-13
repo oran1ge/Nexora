@@ -1,0 +1,331 @@
+.app-shell .composer-card.message-composer {
+  padding: 10px;
+  border-color: var(--line);
+  border-radius: 20px;
+  box-shadow: 0 2px 6px rgb(32 39 42 / 4%), 0 14px 34px -20px rgb(32 39 42 / 24%);
+}
+
+.app-shell .composer-card.message-composer:focus-within {
+  border-color: var(--line-strong);
+  box-shadow: 0 0 0 2px var(--accent-faint), 0 14px 34px -20px rgb(32 39 42 / 26%);
+}
+
+.app-shell .message-composer .composer-input {
+  min-height: 68px;
+  padding: 7px 7px 11px;
+  font-size: 14px;
+}
+
+.message-composer .composer-input::placeholder {
+  color: var(--faint);
+}
+
+.message-composer .composer-reference {
+  width: fit-content;
+  max-width: min(420px, 100%);
+  border-color: var(--line);
+}
+
+.message-composer .composer-images,
+.message-composer .composer-drop-overlay {
+  background: var(--accent-faint);
+  border-color: var(--line-strong);
+}
+
+.message-composer .composer-controls {
+  min-height: 44px;
+  gap: 5px 10px;
+  padding: 4px 5px;
+  background: var(--surface);
+  border: 0;
+  border-radius: 12px;
+}
+
+.message-composer .composer-tools,
+.message-composer .composer-submit {
+  gap: 5px;
+}
+
+.message-composer .composer-tools {
+  flex: none;
+}
+
+.message-composer .composer-submit {
+  justify-content: flex-end;
+}
+
+.composer-model-menu {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.composer-model-menu .composer-model-trigger {
+  max-width: min(230px, 31cqi);
+  font-size: 11.5px;
+}
+
+.composer-model-menu__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.composer-model-menu__effort {
+  flex: none;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.composer-model-trigger > svg {
+  flex: none;
+}
+
+.message-composer .composer-model-trigger:hover,
+.message-composer .composer-model-menu[open] > .composer-model-trigger {
+  background: var(--accent-faint);
+}
+
+.message-composer .send-button {
+  height: 35px;
+  flex: none;
+  border-radius: 10px;
+  box-shadow: none;
+}
+
+.message-composer .send-button:not(.send-button--text) {
+  width: 35px;
+}
+
+.message-composer .send-button:disabled {
+  color: var(--faint);
+  background: var(--line);
+}
+
+.message-composer .stop-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.composer-menu {
+  flex: none;
+}
+
+.composer-menu__trigger {
+  display: flex;
+  min-height: 33px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 8px;
+  color: var(--ink-soft);
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.composer-menu__trigger::-webkit-details-marker,
+.composer-file-list > summary::-webkit-details-marker {
+  display: none;
+}
+
+.composer-menu__trigger:focus-visible,
+.composer-file-list > summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.composer-menu[open] > .composer-menu__trigger,
+.composer-menu__trigger:hover {
+  color: var(--accent-deep);
+  background: var(--surface);
+}
+
+.composer-add-trigger {
+  color: var(--accent-deep);
+}
+
+.composer-collaboration {
+  display: inline-flex;
+  min-height: 31px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px;
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+  border: 0;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.composer-collaboration:hover {
+  background: var(--surface);
+}
+
+.composer-popover {
+  position: absolute;
+  z-index: 10;
+  inset-block-end: calc(100% + 8px);
+  inset-inline-start: 10px;
+  width: min(294px, calc(100% - 20px));
+  max-height: min(370px, 53dvh);
+  overflow: auto;
+  padding: 6px;
+  color: var(--ink-soft);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  box-shadow: var(--shadow-panel);
+}
+
+.composer-popover.composer-model-popover {
+  inset-inline-start: auto;
+  inset-inline-end: 10px;
+  width: min(340px, calc(100% - 20px));
+  padding: 12px;
+}
+
+.composer-model-popover label {
+  display: grid;
+  gap: 5px;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.composer-model-popover label + label,
+.composer-model-popover p {
+  margin: 9px 0 0;
+}
+
+.composer-model-popover select {
+  width: 100%;
+  min-height: 33px;
+  padding: 4px 6px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  font: inherit;
+}
+
+.composer-model-popover select:disabled,
+.composer-model-popover p {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.composer-popover__option {
+  display: flex;
+  width: 100%;
+  min-height: 38px;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 8px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  font-size: 12px;
+  text-align: left;
+  list-style: none;
+  cursor: pointer;
+}
+
+.composer-popover__option:hover:not(:disabled),
+.composer-popover__option[aria-pressed="true"] {
+  color: var(--accent-deep);
+  background: var(--accent-faint);
+}
+
+.composer-popover__option:disabled {
+  color: var(--faint);
+  cursor: not-allowed;
+}
+
+.composer-popover__option > svg {
+  flex: none;
+}
+
+.composer-popover__option > span {
+  min-width: 0;
+}
+
+.composer-popover__option small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+}
+
+.composer-popover__end {
+  margin-inline-start: auto;
+}
+
+.composer-file-list[open] > summary .composer-popover__end {
+  transform: rotate(90deg);
+}
+
+.composer-file-list__items {
+  margin: 2px 0 3px 15px;
+  padding-inline-start: 5px;
+  border-inline-start: 1px solid var(--line);
+}
+
+.composer-file-list__items .composer-popover__option > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-file-list__heading,
+.composer-file-list__empty {
+  margin: 0;
+  padding: 7px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.composer-file-list__heading {
+  padding-block: 5px 3px;
+  font-weight: 600;
+}
+
+@container (max-width: 510px) {
+  .message-composer .composer-controls {
+    flex-wrap: wrap;
+  }
+
+  .message-composer .composer-submit {
+    margin-inline-start: auto;
+  }
+
+  .message-composer .busy-label,
+  .composer-add-trigger > span {
+    display: none;
+  }
+}
+
+@container (max-width: 350px) {
+  .message-composer .composer-controls {
+    column-gap: 4px;
+  }
+
+  .composer-model-menu .composer-model-trigger {
+    max-width: 38cqi;
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+
+  .composer-model-menu__effort {
+    display: none;
+  }
+}
+
+@media (max-height: 640px) {
+  .message-composer .composer-controls {
+    position: relative;
+  }
+}

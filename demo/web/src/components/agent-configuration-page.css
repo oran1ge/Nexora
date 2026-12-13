@@ -1,0 +1,125 @@
+.agent-configuration-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  min-width: 0;
+  background: var(--surface);
+}
+
+.agent-configuration-page[hidden] {
+  display: none;
+}
+
+.agent-configuration-page__heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.agent-configuration-page__heading .agent-cube {
+  flex: none;
+}
+
+.agent-configuration-page__heading h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.agent-configuration-page__body {
+  min-height: 0;
+  padding: 22px 24px 26px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+
+.agent-configuration-page__body > form,
+.agent-configuration-page__description,
+.agent-configuration-page__actions,
+.combination-configuration {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.agent-configuration-page__description {
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.agent-configuration-page__footer {
+  padding: 10px 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+}
+
+.agent-configuration-page__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.combination-configuration {
+  display: grid;
+  gap: 20px;
+  align-items: start;
+}
+
+.combination-configuration > section {
+  min-width: 0;
+}
+
+.combination-configuration h2 {
+  margin: 0 0 3px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.combination-configuration .small-action-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 1080px) {
+  .combination-configuration {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .combination-configuration > .inline-notice {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 680px) {
+  .agent-configuration-page .chat-header {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+
+  .agent-configuration-page__heading {
+    flex: none;
+  }
+
+  .agent-configuration-page__heading .agent-cube {
+    display: none;
+  }
+
+  .agent-configuration-page__heading h1 {
+    font-size: 13px;
+  }
+
+  .agent-configuration-page__body {
+    padding: 16px 14px 20px;
+  }
+
+  .agent-configuration-page__footer {
+    padding-inline: 14px;
+  }
+}
