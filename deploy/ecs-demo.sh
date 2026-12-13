@@ -37,9 +37,33 @@ if [[ ! -x "$uv_bin" ]]; then
     runuser -u "$service_user" -- env HOME="$state_root" UV_UNMANAGED_INSTALL="$runtime_root/bin" sh "$bootstrap"
     rm -f -- "$bootstrap"
 fi
-runuser -u "$service_user" -- env HOME="$state_root" UV_CACHE_DIR="$runtime_root/cache" \
-    UV_PROJECT_ENVIRONMENT="$runtime_root/venv" UV_PYTHON_DOWNLOADS=never \
-    "$uv_bin" sync --project "$release_root/demo" --locked --no-dev
+venv="$runtime_root/venv"
+if [[ ! -x "$venv/bin/python" ]]; then
+    runuser -u "$service_user" -- env HOME="$state_root" UV_CACHE_DIR="$runtime_root/cache" \
+        UV_PYTHON_DOWNLOADS=never "$uv_bin" venv --python /usr/bin/python3 "$venv"
+fi
+
+requirements="$repo_root/deploy/requirements.txt"
+test -s "$requirements"
+installed=0
+for index in \
+    https://mirrors.huaweicloud.com/repository/pypi/simple \
+    https://mirrors.aliyun.com/pypi/simple \
+    https://pypi.tuna.tsinghua.edu.cn/simple
+do
+    printf 'Installing dependencies from %s\n' "$index"
+    if runuser -u "$service_user" -- env HOME="$state_root" UV_CACHE_DIR="$runtime_root/cache" \
+        UV_PYTHON_DOWNLOADS=never "$uv_bin" pip install --python "$venv/bin/python" \
+        --index-url "$index" -r "$requirements"; then
+        installed=1
+        break
+    fi
+    printf 'Mirror failed, trying the next one.\n'
+done
+if [[ "$installed" -ne 1 ]]; then
+    printf '%s\n' 'Every configured package mirror failed.' >&2
+    exit 1
+fi
 
 if [[ ! -s "$database" ]]; then
     runuser -u "$service_user" -- "$runtime_root/venv/bin/python" \
@@ -60,7 +84,7 @@ WorkingDirectory=/opt/nexora-ict-demo/release/demo
 Environment="HOME=/var/lib/nexora-ict-demo"
 Environment="NEXORA_DATABASE=/var/lib/nexora-ict-demo/nexora.sqlite3"
 EnvironmentFile=-/etc/nexora-ict-demo/nexora.env
-ExecStart=/opt/nexora-ict-demo/runtime/venv/bin/uvicorn nexora_demo.app:app --host 127.0.0.1 --port 8765 --workers 1 --timeout-graceful-shutdown 5
+ExecStart=/opt/nexora-ict-demo/runtime/venv/bin/uvicorn nexora_demo.app:app --host 0.0.0.0 --port 8765 --workers 1 --timeout-graceful-shutdown 5
 Restart=on-failure
 NoNewPrivileges=yes
 PrivateTmp=yes
