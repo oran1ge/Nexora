@@ -16,6 +16,9 @@ runtime_root="$install_root/runtime"
 database="$state_root/nexora.sqlite3"
 
 test -s "$repo_root/demo/web/dist/index.html"
+if ! command -v curl >/dev/null 2>&1; then
+    apt-get update -qq && apt-get install -y -qq curl
+fi
 python3 -c 'import sys; assert sys.version_info >= (3, 12), "Python 3.12+ is required"'
 if ! id "$service_user" >/dev/null 2>&1; then
     useradd --system --user-group --home-dir "$state_root" --shell /usr/sbin/nologin "$service_user"
