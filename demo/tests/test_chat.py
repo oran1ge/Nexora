@@ -2530,7 +2530,7 @@ def test_model_options_reach_next_request_in_the_same_session_and_reset(gateway,
         url = "/api/projects/nexora/agents/architect"
         assert send(client, session, "查看当前项目的工具联调").status_code == 200
         before = calls[-1][2]
-        default_cap = 4096 if can_switch_thinking else 128_000
+        default_cap = 4096
         assert before["max_tokens"] == default_cap and before["reasoning_effort"] == "low"
         assert before["thinking"] == {"type": "enabled"}
 
@@ -2575,7 +2575,7 @@ def test_workspace_model_settings_route_and_refresh_agent_and_daily_requests(gat
         assert settings.status_code == 200, settings.text
         assert settings.json()["default_model_id"] == settings.json()["fallback_model_id"] == fallback
         built_in = settings.json()["models"][0]
-        assert built_in["built_in"] and built_in["default_max_output_tokens"] == 128_000
+        assert built_in["built_in"] and built_in["default_max_output_tokens"] == 4096
         assert client.patch(f"/api/settings/models/{quote(fallback, safe='')}", json={"name": "Trae"}).status_code == 200
         assert client.delete(f"/api/settings/models/{quote(fallback, safe='')}").status_code == 409
 

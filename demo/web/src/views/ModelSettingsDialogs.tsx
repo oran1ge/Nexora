@@ -231,7 +231,6 @@ export function RegisteredModelDialog({ model, providers, onClose, onSave }: {
             value={modelId}
             required
             readOnly={Boolean(model)}
-            placeholder={provider?.built_in ? "trae-cn/deepseek-v4.1-flash" : undefined}
             autoCapitalize="none"
             spellCheck={false}
             onChange={(event) => setModelId(event.target.value)}

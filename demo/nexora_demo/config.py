@@ -10,8 +10,6 @@ from .mcp_connections import BUILTIN_MCP_CONNECTIONS, McpConnection, load_mcp_co
 
 
 DEMO_DIRECTORY = Path(__file__).resolve().parent.parent
-DEFAULT_BASE_URL = "http://127.0.0.1:3425/v1"
-DEFAULT_MODEL = "trae-cn/deepseek-v4.1-flash"
 LOCAL_API_KEY = "nexora-local"
 
 
@@ -30,9 +28,9 @@ class Settings:
     @classmethod
     def load(cls) -> "Settings":
         file_settings = dotenv_values(DEMO_DIRECTORY / ".env")
-        base_url = (os.getenv("NEXORA_BASE_URL") or file_settings.get("NEXORA_BASE_URL") or DEFAULT_BASE_URL).strip().rstrip("/")
-        model = (os.getenv("NEXORA_MODEL") or file_settings.get("NEXORA_MODEL") or DEFAULT_MODEL).strip()
-        api_key = os.getenv("NEXORA_API_KEY") or file_settings.get("NEXORA_API_KEY")
+        base_url = (os.getenv("NEXORA_BASE_URL") or file_settings.get("NEXORA_BASE_URL") or "").strip().rstrip("/")
+        model = (os.getenv("NEXORA_MODEL") or file_settings.get("NEXORA_MODEL") or "").strip()
+        api_key = os.getenv("NEXORA_API_KEY") or file_settings.get("NEXORA_API_KEY") or ""
         database = os.getenv("NEXORA_DATABASE") or file_settings.get("NEXORA_DATABASE") or ".data/nexora.sqlite3"
         mcp_config = os.getenv("NEXORA_MCP_CONFIG") or file_settings.get("NEXORA_MCP_CONFIG")
         skill_dirs = os.getenv("NEXORA_SKILL_DIRS", file_settings.get("NEXORA_SKILL_DIRS"))
@@ -46,21 +44,20 @@ class Settings:
             os.getenv("NEXORA_BASH_LOCALE") or file_settings.get("NEXORA_BASH_LOCALE") or DEFAULT_BASH_LOCALE
         ).strip()
 
-        endpoint = urlsplit(base_url)
-        if endpoint.scheme not in {"http", "https"} or not endpoint.hostname or endpoint.username or endpoint.password:
-            raise ValueError("NEXORA_BASE_URL 必须是有效的模型 API 根地址")
-        if not model:
-            raise ValueError("请配置 NEXORA_MODEL")
+        if base_url:
+            endpoint = urlsplit(base_url)
+            if endpoint.scheme not in {"http", "https"} or not endpoint.hostname or endpoint.username or endpoint.password:
+                raise ValueError("NEXORA_BASE_URL 必须是有效的模型 API 根地址")
+            if not api_key:
+                if endpoint.hostname not in {"127.0.0.1", "::1", "localhost"}:
+                    raise ValueError("远程模型网关需要配置 NEXORA_API_KEY")
+                api_key = LOCAL_API_KEY
         if not shell_path:
             raise ValueError("NEXORA_BASH_PATH 不能为空")
         if not shell_locale:
             raise ValueError("NEXORA_BASH_LOCALE 不能为空")
         if context_experiment not in {"A", "B", "C", "D", "E"}:
             raise ValueError("NEXORA_CONTEXT_EXPERIMENT 必须是 A、B、C、D 或 E")
-        if not api_key:
-            if endpoint.hostname not in {"127.0.0.1", "::1", "localhost"}:
-                raise ValueError("远程模型网关需要配置 NEXORA_API_KEY")
-            api_key = LOCAL_API_KEY
         if skill_dirs is None:
             local_skill_roots = tuple(
                 parent / folder / "skills"

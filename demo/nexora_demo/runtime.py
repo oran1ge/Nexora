@@ -104,6 +104,10 @@ class AgentRuntime:
         self.graphs: dict[tuple, tuple] = {}
 
     def model_for(self, agent: dict, request: ModelRequest, *, text_only: bool = False) -> GatewayChatOpenAI:
+        if not request.model:
+            raise ValueError("尚未配置模型。请先在「设置 → 模型配置」中添加模型并设为默认。")
+        if not request.base_url:
+            raise ValueError(f"模型 {request.model} 没有可用的网关。请在「设置 → 模型配置」中为它选择提供商。")
         deepseek = deepseek_thinking_model(request.model)
         thinking = None if trae_model(request.model) else request.thinking_mode
         if thinking is None and deepseek:

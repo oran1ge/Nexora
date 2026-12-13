@@ -21,7 +21,7 @@ npm --prefix web run build
 uv run --locked uvicorn nexora_demo.app:app --host 127.0.0.1 --port 8765 --timeout-graceful-shutdown 5
 ~~~
 
-打开 [Nexora 工作区](http://127.0.0.1:8765/) 或 [FastAPI 接口文档](http://127.0.0.1:8765/docs)。默认连接本机 127.0.0.1:3425/v1 网关，模型为 `trae-cn/deepseek-v4.1-flash`。保持网关运行。要调整环境默认网关，复制 `.env.example` 为 `.env`，填写 `NEXORA_BASE_URL`、`NEXORA_MODEL` 及需要的 `NEXORA_API_KEY`。
+打开 [Nexora 工作台](http://127.0.0.1:8765/) 或 [FastAPI 接口文档](http://127.0.0.1:8765/docs)。服务启动时不带任何模型网关，也没有默认模型，需要在「设置 → 模型配置」里添加提供商和模型。也可以复制 `.env.example` 为 `.env`，用 `NEXORA_BASE_URL`、`NEXORA_MODEL` 和 `NEXORA_API_KEY` 预置一个环境网关。
 
 本地数据库默认为 .data/nexora.sqlite3。会话、项目和追加成员在重启后保留。发布构建的前端文件位于 web/dist，由同一个 FastAPI 服务提供。服务器使用一个进程，以保持会话执行顺序和调度锁一致。部署到其它机器时，为数据库文件配置持久目录，并使用该机器可访问的模型网关。
 
@@ -40,7 +40,7 @@ uv run --locked uvicorn nexora_demo.app:app --host 127.0.0.1 --port 8765 --timeo
 
 点击提供商旁的「返回模型列表」，会通过该服务商的 `/models` 接口获取全部分页并导入模型。重复点击不会覆盖已有模型参数，也不会改变工作区默认模型。
 
-日常助手和留空模型 ID 的智能体使用工作区默认模型。智能体单独填写的输出上限、超时和思考选项优先于模型设置。`trae-cn/deepseek-v4.1-flash` 默认请求最多 128,000 个输出 token，实际输出上限以提供商为准。
+日常助手和留空模型 ID 的智能体使用工作区默认模型。没有设置默认模型时，发起对话会提示先配置模型。智能体单独填写的输出上限、超时和思考选项优先于模型设置，实际输出上限以提供商为准。
 
 ## 演示协作
 

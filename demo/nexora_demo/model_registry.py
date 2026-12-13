@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from fastapi import HTTPException
 from pydantic import SecretStr
 
-from .config import DEFAULT_MODEL, LOCAL_API_KEY, Settings
+from .config import LOCAL_API_KEY, Settings
 from .gateway import OutputTokenParameter, deepseek_thinking_model
 from .library_models import MAX_MODEL_ID_LENGTH
 from .model_discovery import fetch_model_ids
@@ -22,8 +22,6 @@ def _registry_model_id(provider_id: str, wire_id: str) -> str:
 
 
 def default_output_limit(model: str, *, text_only: bool = False) -> int:
-    if model.lower() == DEFAULT_MODEL:
-        return 128_000
     return 4096 if text_only or deepseek_thinking_model(model) else 1536
 
 
@@ -101,9 +99,10 @@ class ModelRegistry:
                 model_id TEXT NOT NULL REFERENCES models(id)
             );
         """)
-        fallback = await self._model(self.settings.model)
-        if fallback is not None and fallback["provider_id"] is not None:
-            raise ValueError("NEXORA_MODEL 与已注册的提供商模型 ID 冲突，请为环境默认配置使用网关本身的模型 ID。")
+        if self.settings.model:
+            fallback = await self._model(self.settings.model)
+            if fallback is not None and fallback["provider_id"] is not None:
+                raise ValueError("NEXORA_MODEL 与已注册的提供商模型 ID 冲突，请为环境默认配置使用网关本身的模型 ID。")
 
     async def default_id(self) -> str:
         row = await self.db.one("SELECT model_id FROM model_config.workspace_default WHERE id = 1")
@@ -141,6 +140,8 @@ class ModelRegistry:
     async def _models(self) -> list[dict]:
         rows = await self.db.all("SELECT * FROM model_config.models ORDER BY rowid")
         fallback = self.settings.model
+        if not fallback:
+            return list(rows)
         default_model = next((row for row in rows if row["id"] == fallback), None)
         if default_model is None:
             default_model = {
@@ -164,14 +165,18 @@ class ModelRegistry:
     async def view(self) -> dict:
         providers = await self.db.all("""SELECT id, name, base_url, api_key IS NOT NULL AS has_api_key
             FROM model_config.providers ORDER BY rowid""")
-        endpoint = urlsplit(self.settings.base_url)
-        display_url = endpoint._replace(netloc=endpoint.netloc.rsplit("@", 1)[-1], query="", fragment="").geturl()
+        built_in: list[dict] = []
+        if self.settings.base_url:
+            endpoint = urlsplit(self.settings.base_url)
+            display_url = endpoint._replace(netloc=endpoint.netloc.rsplit("@", 1)[-1], query="", fragment="").geturl()
+            built_in = [{"id": WORKSPACE_PROVIDER, "name": "环境配置网关", "base_url": display_url,
+                         "has_api_key": bool(self.settings.api_key and self.settings.api_key != LOCAL_API_KEY),
+                         "built_in": True}]
         return {
             "default_model_id": await self.default_id(),
             "fallback_model_id": self.settings.model,
             "providers": [
-                {"id": WORKSPACE_PROVIDER, "name": "环境配置网关", "base_url": display_url,
-                 "has_api_key": bool(self.settings.api_key and self.settings.api_key != LOCAL_API_KEY), "built_in": True},
+                *built_in,
                 *({**row, "has_api_key": bool(row["has_api_key"]), "built_in": False} for row in providers),
             ],
             "models": [

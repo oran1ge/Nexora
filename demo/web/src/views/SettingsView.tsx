@@ -201,7 +201,7 @@ export function SettingsView({ open, onClose, onSaved }: {
                         setDefaultError(null);
                       }}
                     >
-                      <option value="">{fallbackName ? `使用环境默认（${fallbackName}）` : "使用环境默认"}</option>
+                      <option value="">{fallbackName ? `使用环境默认（${fallbackName}）` : "未设置默认模型"}</option>
                       {savedDefault && !models.some((model) => model.id === savedDefault) ? (
                         <option value={savedDefault}>{savedDefault}</option>
                       ) : null}
