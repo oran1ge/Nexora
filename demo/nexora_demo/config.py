@@ -24,6 +24,8 @@ class Settings:
     shell_path: str = DEFAULT_BASH_PATH
     shell_locale: str = DEFAULT_BASH_LOCALE
     context_experiment: str = "E"
+    document_context: str = "progressive"
+    handoff_context: str = "progressive"
 
     @classmethod
     def load(cls) -> "Settings":
@@ -37,6 +39,8 @@ class Settings:
         context_experiment = (
             os.getenv("NEXORA_CONTEXT_EXPERIMENT") or file_settings.get("NEXORA_CONTEXT_EXPERIMENT") or "E"
         ).strip().upper()
+        document_context = _context_mode("NEXORA_DOCUMENT_CONTEXT", file_settings)
+        handoff_context = _context_mode("NEXORA_HANDOFF_CONTEXT", file_settings)
         shell_path = (
             os.getenv("NEXORA_BASH_PATH") or file_settings.get("NEXORA_BASH_PATH") or DEFAULT_BASH_PATH
         ).strip()
@@ -58,6 +62,8 @@ class Settings:
             raise ValueError("NEXORA_BASH_LOCALE 不能为空")
         if context_experiment not in {"A", "B", "C", "D", "E"}:
             raise ValueError("NEXORA_CONTEXT_EXPERIMENT 必须是 A、B、C、D 或 E")
+        if handoff_context == "eager" and context_experiment == "A":
+            raise ValueError("eager 会话历史需要启用固定来源引用（B–E）")
         if skill_dirs is None:
             local_skill_roots = tuple(
                 parent / folder / "skills"
@@ -79,4 +85,13 @@ class Settings:
             shell_path=shell_path,
             shell_locale=shell_locale,
             context_experiment=context_experiment,
+            document_context=document_context,
+            handoff_context=handoff_context,
         )
+
+
+def _context_mode(name: str, file_settings) -> str:
+    mode = (os.getenv(name) or file_settings.get(name) or "progressive").strip().lower()
+    if mode not in {"progressive", "eager"}:
+        raise ValueError(f"{name} 必须是 progressive 或 eager")
+    return mode

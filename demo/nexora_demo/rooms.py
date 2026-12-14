@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from .catalog import Catalog
 from .process import AgentProcess
+from .context_treatment import audit_scope
 from .reply_stream import ReplyStream
 from .store import ChatStore, timestamp
 
@@ -496,7 +497,8 @@ class RoomService:
             else:
                 self.replies.update(job.subject_id, job.id, text, process)
 
-        response = await self.generate(agent, system, prompt, on_update=update)
+        with audit_scope(room_id=job.subject_id, studio_job_id=job.id):
+            response = await self.generate(agent, system, prompt, on_update=update)
         return response, process_json
 
     async def _run_organizer(self, job, room: dict) -> None:

@@ -264,6 +264,37 @@ def shared_directory_entries(
                 yield entry.name, kind, frontmatter
 
 
+def read_project_markdown(workspace: Path, read_roots: list[str] | None) -> list[dict[str, str]]:
+    """Read each live Markdown in the same scope as the project read tool."""
+    scope = _compile_roots(read_roots)
+    pending: deque[tuple[str, ...]] = deque([()])
+    documents = []
+    while pending:
+        directory = pending.popleft()
+        if not _in_scope(scope, directory):
+            children = {
+                allowed[len(directory)] for allowed in (scope or ())
+                if allowed[:len(directory)] == directory and len(allowed) > len(directory)
+            }
+            pending.extend((*directory, name) for name in sorted(children))
+            continue
+        try:
+            with _open_directory(workspace, directory) as fd, os.scandir(fd) as entries:
+                for entry in entries:
+                    kind = _entry_type(entry)
+                    parts = (*directory, entry.name)
+                    if kind == "directory":
+                        pending.append(parts)
+                    elif kind == "file" and is_markdown_file(entry.name):
+                        _require_scope(scope, parts, "读取")
+                        content, _ = _read_text(fd, entry.name)
+                        documents.append({"path": Path(*parts).as_posix(), "content": content})
+        except (FileNotFoundError, NotADirectoryError):
+            # An authorized subtree may be absent, or a symlink rejected by the safe opener.
+            continue
+    return sorted(documents, key=lambda document: document["path"])
+
+
 def _line_matches(path: str, content: str, query: str) -> Iterator[dict]:
     for number, line in enumerate(content.splitlines(), 1):
         column = line.find(query)

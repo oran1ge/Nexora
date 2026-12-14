@@ -18,6 +18,7 @@ from .config import LOCAL_API_KEY, Settings
 from .daily import build_daily_file_tools
 from .document_reflection import DocumentWriteReflectionMiddleware
 from .gateway import GatewayChatOpenAI, deepseek_thinking_model, trae_model
+from .context_treatment import DOCUMENT_CONTEXT, EagerDocumentMiddleware, audit_scope, preload_documents
 from .image_inputs import (
     JOB_ID_KEY,
     MESSAGE_ATTACHMENT_IDS_KEY,
@@ -151,18 +152,28 @@ class AgentRuntime:
         model = self.model_for(agent, request, text_only=True)
         messages = [SystemMessage(content=system), HumanMessage(content=prompt)]
         trace = None
-        if on_update is None:
-            message = await model.ainvoke(messages)
-            text = message.text
-            finish_reason = message.response_metadata.get("finish_reason")
-        else:
-            trace = ProcessTrace()
-            finish_reason = None
-            async with aclosing(model.astream(messages)) as stream:
-                async for chunk in stream:
-                    _publish_model_chunk(chunk, trace, on_update)
-                    finish_reason = chunk.response_metadata.get("finish_reason") or finish_reason
-            text = trace.content
+        purpose = "text"
+        if system.startswith("生成会话标题。"):
+            purpose = "session_title"
+        elif system.endswith("内部文档自查，仅返回本次请求的简短决定。"):
+            purpose = "document_reflection"
+        elif system.startswith("跨会话工具结果读取反思。"):
+            purpose = "history_reflection"
+        elif on_update is not None:
+            purpose = "studio_turn"
+        with audit_scope(agent_id=agent.get("id"), purpose=purpose):
+            if on_update is None:
+                message = await model.ainvoke(messages)
+                text = message.text
+                finish_reason = message.response_metadata.get("finish_reason")
+            else:
+                trace = ProcessTrace()
+                finish_reason = None
+                async with aclosing(model.astream(messages)) as stream:
+                    async for chunk in stream:
+                        _publish_model_chunk(chunk, trace, on_update)
+                        finish_reason = chunk.response_metadata.get("finish_reason") or finish_reason
+                text = trace.content
         if finish_reason == "length":
             raise AgentReplyError("模型达到输出长度上限，请缩短当前任务或换一个模型后重试。")
         if not (reply := text.strip()):
@@ -240,6 +251,7 @@ class AgentRuntime:
         allow_room_open: bool = False, include_session_reader: bool = False,
     ):
         experiment = self.store.context_experiment
+        eager_documents = self.settings.document_context == "eager"
         identity = (agent["project_id"], agent["id"], allow_delegation, allow_room_open, include_session_reader)
         image_profile = configured_image_profile(agent)
         mcp_ids = tuple(agent.get("mcp_ids", ()))
@@ -247,6 +259,7 @@ class AgentRuntime:
             agent["system_prompt"], agent["model"], request, agent["subagents_enabled"],
             tuple(agent["skill_ids"]), tuple(agent["tool_ids"]), mcp_ids, tuple(sorted((image_profile or {}).items())),
             agent.get("file_read_roots"), agent.get("file_write_roots"), workspace_path,
+            self.settings.document_context, self.settings.handoff_context,
         )
         cached = self.graphs.get(identity)
         if cached is not None and cached[0] == signature:
@@ -255,6 +268,7 @@ class AgentRuntime:
         backend = StateBackend()
         prompt = agent["system_prompt"]
         subagents: list[SubAgent] = []
+        document_middleware = []
         if agent["project_id"] is None:
             tools = [*build_library_tools(self.store, self.catalog), *build_daily_file_tools(self.settings.database)]
             if skill_reader := build_skill_reader(agent["skill_ids"], self.catalog.local_skills):
@@ -272,37 +286,39 @@ class AgentRuntime:
             mcp_tools = build_mcp_tools([
                 self.catalog.mcp_connections[key] for key in mcp_ids if key in self.catalog.mcp_connections
             ])
-            document_reflection = DocumentWriteReflectionMiddleware(
-                lambda prompt: self.reflect_document(agent, request, prompt),
-            )
+            if eager_documents:
+                document_middleware.append(EagerDocumentMiddleware())
+            else:
+                document_middleware.append(DocumentWriteReflectionMiddleware(
+                    lambda prompt: self.reflect_document(agent, request, prompt),
+                ))
             tools = [
                 *build_project_tools(
-                    self.store, agent, workspace, allow_delegation=allow_delegation, local_skills=self.catalog.local_skills,
+                    self.store, agent, workspace, allow_delegation=allow_delegation,
+                    local_skills=self.catalog.local_skills,
                     catalog=self.catalog,
                     create_workspace=managed_workspace, allow_room_open=allow_room_open,
-                    include_session_reader=include_session_reader,
+                    include_session_reader=include_session_reader, eager_documents=eager_documents,
                     reflect_session_result=(
                         (lambda details: self.reflect_session_tool_result(agent, request, details))
-                        if experiment in {"C", "D", "E"} else None
+                        if include_session_reader and experiment in {"C", "D", "E"} else None
                     ),
                 ),
                 *mcp_tools,
             ]
             prompt = system_prompt(
                 agent, skills=self.catalog.plugins, available_tools={tool.name for tool in tools},
-                context_experiment=experiment,
+                context_experiment=experiment, eager_documents=eager_documents,
             )
             if agent["subagents_enabled"]:
                 subagent_middleware = []
                 if isinstance(backend, ProjectBashBackend):
                     subagent_middleware.append(ProjectBashFilesystemMiddleware(backend))
-                subagent_middleware.append(DocumentWriteReflectionMiddleware(
-                    lambda prompt: self.reflect_document(agent, request, prompt),
-                ))
+                subagent_middleware.extend(document_middleware)
                 subagent_tools = [
                     *build_project_tools(
                         self.store, agent, workspace, allow_delegation=False, local_skills=self.catalog.local_skills,
-                        create_workspace=managed_workspace, allow_room_open=False,
+                        create_workspace=managed_workspace, allow_room_open=False, eager_documents=eager_documents,
                     ),
                     *mcp_tools,
                 ]
@@ -312,6 +328,7 @@ class AgentRuntime:
                     "system_prompt": system_prompt(
                         agent, subagent=True, skills=self.catalog.plugins,
                         available_tools={tool.name for tool in subagent_tools}, context_experiment=experiment,
+                        eager_documents=eager_documents,
                     ),
                     "middleware": subagent_middleware,
                     "tools": subagent_tools,
@@ -325,7 +342,7 @@ class AgentRuntime:
             middleware=[
                 ImageInputMiddleware(store=self.store, database=self.settings.database),
                 ToolActivityMiddleware(self.store if agent["project_id"] is not None and experiment != "A" else None),
-                *([document_reflection] if agent["project_id"] is not None else []),
+                *document_middleware,
                 *([HandoffPollingMiddleware()] if allow_delegation else []),
                 *(
                     [ProjectBashFilesystemMiddleware(backend)]
@@ -345,12 +362,22 @@ class AgentRuntime:
         on_update: Callable[[str, AgentProcess], None],
         request: ModelRequest | None = None,
     ) -> tuple[str, str, AgentProcess]:
+        with audit_scope(
+            agent_id=agent["id"], project_id=agent["project_id"], session_id=session_id,
+            job_id=context.job_id, purpose="session",
+        ):
+            return await self._generate(session_id, agent, prompt, context, on_update, request)
+
+    async def _generate(self, session_id, agent, prompt, context, on_update, request):
         workspace_path = None
         include_session_reader = False
         if project_id := agent["project_id"]:
             async with self.store.lock:
                 project = await self.catalog.project(project_id)
-                if self.store.context_experiment != "A" and agent["id"] != "orchestrator":
+                if (
+                    self.settings.handoff_context == "progressive" and self.store.context_experiment != "A"
+                    and agent["id"] != "orchestrator"
+                ):
                     include_session_reader = bool(await self.store.one(
                         """SELECT 1 FROM handoffs WHERE target_session_id = ?
                            AND reference_turn_ids_json <> '[]' LIMIT 1""", (session_id,),
@@ -382,27 +409,37 @@ class AgentRuntime:
         config: RunnableConfig = {"configurable": thread, "recursion_limit": maxsize}
         trace = ProcessTrace()
         input_message = chat_input_message(prompt, context.job_id, context.attachment_ids)
-        async for event in graph.astream(
-            {"messages": [*context.prior_user_messages, input_message]},
-            config=config,
-            context=context,
-            stream_mode=["messages", "custom"],
-            version="v2",
-            durability="sync",
-        ):
-            if event["type"] == "custom":
-                activity = event["data"]
-                if isinstance(activity, Activity):
-                    trace.tool_event(activity)
-                    on_update(trace.content, trace.snapshot())
-                continue
-
-            message, metadata = event["data"]
-            if metadata.get("langgraph_node") != "model" or not isinstance(message, AIMessageChunk):
-                continue
-            _publish_model_chunk(
-                message, trace, on_update, model_step=(metadata.get("langgraph_step"), message.id),
+        preload = ""
+        if project_id and self.settings.document_context == "eager" and "read_project_file" in agent["tool_ids"]:
+            workspace = workspace_path or workspace_directory(self.settings.database, project_id)
+            preload = await asyncio.to_thread(
+                preload_documents, self.settings.database, workspace, agent.get("file_read_roots"), context.job_id,
             )
+        document_context = DOCUMENT_CONTEXT.set(preload)
+        try:
+            async for event in graph.astream(
+                {"messages": [*context.prior_user_messages, input_message]},
+                config=config,
+                context=context,
+                stream_mode=["messages", "custom"],
+                version="v2",
+                durability="sync",
+            ):
+                if event["type"] == "custom":
+                    activity = event["data"]
+                    if isinstance(activity, Activity):
+                        trace.tool_event(activity)
+                        on_update(trace.content, trace.snapshot())
+                    continue
+
+                message, metadata = event["data"]
+                if metadata.get("langgraph_node") != "model" or not isinstance(message, AIMessageChunk):
+                    continue
+                _publish_model_chunk(
+                    message, trace, on_update, model_step=(metadata.get("langgraph_step"), message.id),
+                )
+        finally:
+            DOCUMENT_CONTEXT.reset(document_context)
 
         snapshot = await graph.aget_state({"configurable": {"thread_id": session_id}})
         messages = snapshot.values.get("messages", [])

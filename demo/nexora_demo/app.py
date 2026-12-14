@@ -138,7 +138,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             AsyncSqliteSaver.from_conn_string(str(configuration.database)) as checkpointer,
         ):
             connection.row_factory = aiosqlite.Row
-            store = ChatStore(connection, context_experiment=configuration.context_experiment)
+            store = ChatStore(
+                connection, context_experiment=configuration.context_experiment,
+                handoff_context=configuration.handoff_context,
+            )
             await store.setup()
             await checkpointer.setup()
             model_registry = ModelRegistry(store, configuration)
