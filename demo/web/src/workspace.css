@@ -1,0 +1,1673 @@
+.app-shell {
+  --canvas: #f7f7f9;
+  --bg: #f2f5f6;
+  --surface-soft: #f9fafb;
+  --surface-muted: #eef2f3;
+  --sidebar-hover: #e9eef0;
+  --ink: #20272a;
+  --ink-soft: #39454a;
+  --muted: #57646b;
+  --faint: #707d84;
+  --line: #e1e7e9;
+  --line-strong: #d3dde0;
+  --accent: #3c626d;
+  --accent-deep: #2d515d;
+  --accent-soft: #e7eff1;
+  --accent-faint: #f2f7f8;
+  --sidebar-surface: #f7f7f9;
+  --sidebar-border: #e9e9ed;
+  --sidebar-hover: #eeeef2;
+  --panel-gap-x: 4px;
+  --shadow-floating-panel:
+    0 0 0 1px rgb(32 39 42 / 3%),
+    0 2px 4px rgb(32 39 42 / 4%),
+    0 18px 44px -28px rgb(32 39 42 / 28%);
+  --shadow-panel: 0 20px 42px -26px #243a4b55, 0 3px 10px #243a4b0c;
+  position: relative;
+  background: var(--canvas);
+}
+
+.app-shell .sidebar {
+  background: var(--sidebar-surface);
+  border-right: 0;
+  box-shadow: none;
+}
+
+.app-shell .sidebar-footer {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.app-shell .sidebar-footer:hover,
+.app-shell .sidebar-footer[aria-current="page"] {
+  background: var(--sidebar-hover);
+}
+
+.app-shell .workspace-avatar {
+  background: var(--surface-muted);
+  border: 0;
+  border-radius: 6px;
+}
+
+.workspace-main {
+  height: calc(100% - 12px);
+  margin: 6px var(--panel-gap-x) 6px 0;
+  background: var(--surface);
+  border: 1px solid rgb(32 39 42 / 5%);
+  border-radius: 16px;
+  box-shadow: var(--shadow-floating-panel);
+}
+
+.app-shell .chat-column {
+  --chat-header-fade-height: 20px;
+  position: relative;
+  background: transparent;
+}
+
+.app-shell .chat-header {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  min-height: 50px;
+  background: transparent;
+  border-bottom: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+/* Keep the fade inside the transcript's top padding when scrolled to the start. */
+.app-shell .chat-column > .chat-header::before {
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--chat-header-fade-height));
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    var(--surface) calc(100% - var(--chat-header-fade-height)),
+    transparent
+  );
+  content: "";
+  pointer-events: none;
+}
+
+.app-shell .chat-column > .message-shell > .message-viewport {
+  scroll-padding-top: var(--chat-header-fade-height);
+}
+
+/*
+ * The composer floats over the bottom of the message stream. Reserve room at
+ * the end of the list so the last message can always scroll clear of it
+ * instead of ending up underneath the card.
+ */
+.app-shell .message-list {
+  padding-bottom: 0;
+}
+
+/*
+ * The stack is taken out of the flex flow so the message viewport keeps the
+ * full column height and the card paints over the messages instead of
+ * reserving a layout row that hides the tail of the transcript.
+ *
+ * `right: 0` plus `left: 0` keeps the stack full width. The stack itself
+ * paints nothing and ignores pointer events, so the band around the card
+ * stays click-through and messages remain reachable on both sides of it.
+ */
+.app-shell .chat-column > .composer-stack {
+  --composer-gutter: 24px;
+  --composer-bottom-padding: 14px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: auto;
+  margin: 0;
+  padding: 10px var(--composer-gutter) var(--composer-bottom-padding);
+  pointer-events: none;
+}
+
+/* The footer covers the transcript through the full height of the statistics, including when they wrap. */
+.app-shell .chat-column > .composer-stack > .composer-footer {
+  margin-inline: calc(-1 * var(--composer-gutter));
+  margin-bottom: calc(-1 * var(--composer-bottom-padding));
+  padding: 7px var(--composer-gutter) var(--composer-bottom-padding);
+  background: var(--surface-soft);
+}
+
+/* Only the card itself is interactive and opaque. */
+.app-shell .chat-column > .composer-stack > .composer-card {
+  width: min(898px, 100%);
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+/*
+ * The viewport now runs behind the floating composer, so the list has to
+ * reserve the composer height itself, otherwise the last message stays stuck
+ * underneath the card. The height is measured from the live stack, because
+ * the textarea grows and attachments come and go.
+ */
+.app-shell .chat-column > .message-shell > .message-viewport > .message-list {
+  padding-bottom: calc(var(--composer-height, 0px) + 24px);
+}
+
+/*
+ * The empty-conversation view lays the composer out in normal flow below the
+ * centred headline, so it must not be floated.
+ */
+.app-shell .chat-column--start > .composer-stack {
+  position: static;
+  pointer-events: auto;
+}
+
+/*
+ * Rooms keep the composer in flow, so leave their stack alone.
+ */
+.app-shell .room-session-shell .composer-stack {
+  position: static;
+  pointer-events: auto;
+}
+
+/* The scroll button has to clear the floating card. */
+.app-shell .chat-column > .message-shell > .scroll-to-bottom {
+  bottom: 190px;
+}
+
+/*
+ * The chat panel is a soft grey canvas so the white composer card and the
+ * message content read as lifted surfaces rather than sitting on a white page.
+ */
+.app-shell .workspace-main {
+  background: var(--surface-soft);
+}
+
+.app-shell:has(> .workspace-main:not([hidden]):not([inert]) :is(.message-composer, .agent-configuration-page)) > .toast-region {
+  top: 64px;
+  right: auto;
+  bottom: auto;
+  left: calc((100% + var(--sidebar-width)) / 2);
+  transform: translateX(-50%);
+}
+
+.app-shell .breadcrumbs {
+  gap: 5px;
+  font-size: 11px;
+}
+
+.app-shell .inspector-toggle.is-open {
+  background: #edf3f5;
+  border-color: #cad9dd;
+}
+
+.chat-header .workspace-return-button {
+  min-height: 30px;
+  flex: none;
+  color: var(--accent-deep);
+  background: var(--accent-faint);
+  border-color: var(--line-strong);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chat-header .workspace-return-button:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+
+.chat-workboard-toggle {
+  flex: 0 0 auto;
+}
+
+.app-shell .agent-cube {
+  color: #56676e;
+  background: #edf2f3;
+  border: 1px solid #e2e9eb;
+}
+
+.app-shell button.agent-cube:hover:not(:disabled) {
+  color: #2d515d;
+  background: #e7eff1;
+  border-color: #cad9dd;
+}
+
+.app-shell .chat-header .agent-cube--large {
+  width: 27px;
+  height: 27px;
+  border-radius: 6px;
+}
+
+.app-shell .message-content,
+.app-shell .composer-input {
+  font-size: 14px;
+}
+
+.app-shell .message--user .message-content {
+  color: #233b44;
+  background: #eaf1f4;
+  border-color: #e0e9ec;
+  border-radius: 12px;
+}
+
+.app-shell .message--coordination .message-content {
+  background: #f6f8f9;
+  border-color: var(--line);
+}
+
+.app-shell .composer-card {
+  container-type: inline-size;
+  background: var(--surface);
+  border: 1px solid rgb(32 39 42 / 7%);
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 1px rgb(32 39 42 / 2%),
+    0 1px 2px rgb(32 39 42 / 5%),
+    0 8px 20px -6px rgb(32 39 42 / 12%),
+    0 22px 44px -18px rgb(32 39 42 / 16%);
+}
+
+.app-shell .composer-card:focus-within {
+  border-color: rgb(32 39 42 / 12%);
+  box-shadow:
+    0 0 0 1px rgb(32 39 42 / 2%),
+    0 1px 2px rgb(32 39 42 / 6%),
+    0 10px 24px -6px rgb(32 39 42 / 15%),
+    0 26px 52px -18px rgb(32 39 42 / 20%);
+}
+
+/*
+ * Keep the composer above the top veil. The veil is a pseudo element of the
+ * chat column, so without an explicit layer it paints over sibling content
+ * that sits later in the flow.
+ */
+.app-shell .composer-stack {
+  background: transparent;
+  z-index: 6;
+  /*
+   * The card floats inside the stack. The stack paints nothing so the card
+   * shadow can show, and its padding is the breathing room around the card.
+   */
+  width: min(898px, 100%);
+  margin: 0 auto;
+  padding: 10px 24px 18px;
+}
+
+.app-shell .composer-card {
+  width: 100%;
+}
+
+/*
+ * The composer reads as a floating surface, so the field itself must not draw
+ * its own focus ring. Focus is shown by the card shadow alone.
+ */
+.app-shell .composer-input:focus,
+.app-shell .composer-input:focus-visible {
+  outline: none;
+}
+
+.app-shell .fc-card {
+  margin: 9px 0 0;
+  background: #f8fafb;
+  border-color: var(--line);
+}
+
+.app-shell .fc-card__open {
+  color: var(--accent-deep);
+  background: var(--accent-soft);
+}
+
+.app-shell .project-inspector {
+  position: fixed;
+  z-index: 30;
+  top: 16px;
+  right: 16px;
+  height: var(--inspector-height, 300px);
+  max-height: calc(100vh - 32px);
+  margin: 0;
+  max-width: calc(100vw - 48px);
+  background: var(--surface-soft);
+  border: 1px solid rgb(32 39 42 / 5%);
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 1px rgb(32 39 42 / 4%),
+    0 1px 2px rgb(32 39 42 / 5%),
+    0 12px 32px -12px rgb(32 39 42 / 16%);
+}
+
+/*
+ * Workboard design tokens.
+ * Quiet surface, hairline structure, one accent. Section labels recede so the
+ * content rows carry the weight; nothing gets a tinted plate or a pill unless
+ * it is a live state.
+ */
+.app-shell .project-inspector {
+  --wb-surface: #ffffff;
+  --wb-surface-sunken: #f7f8f9;
+  --wb-ink: #1b2124;
+  --wb-ink-soft: #414c52;
+  --wb-muted: #6d787e;
+  --wb-faint: #98a2a8;
+  --wb-line: #e8ebed;
+  --wb-line-strong: #d9dee1;
+  --wb-accent: #2f5b68;
+  --wb-accent-soft: #eef3f5;
+  --wb-hover: #f4f6f7;
+  --wb-radius: 8px;
+  --wb-pad: 16px;
+  color: var(--wb-ink);
+  background: var(--wb-surface);
+}
+
+.app-shell--settings .settings-view {
+  height: calc(100% - 12px);
+  margin: 6px var(--panel-gap-x) 6px 0;
+  background: var(--surface);
+  border: 1px solid rgb(32 39 42 / 5%);
+  border-radius: 16px;
+  box-shadow: var(--shadow-floating-panel);
+}
+
+.workboard-scrim {
+  position: fixed;
+  z-index: 46;
+  inset: 0;
+  background: rgb(24 33 37 / 28%);
+}
+
+.workboard-header {
+  display: flex;
+  min-height: 52px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 10px 8px var(--wb-pad);
+}
+
+.workboard-header__icon,
+.workboard-file-icon {
+  display: inline-grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  color: var(--wb-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.workboard-header__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.workboard-header__title {
+  min-width: 0;
+  flex: 1;
+  margin-left: 2px;
+}
+
+.workboard-header h2,
+.workboard-header p,
+.workboard-detail-header h3 {
+  overflow: hidden;
+  margin: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workboard-header h2 {
+  color: var(--wb-ink);
+  font-size: 14px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+}
+
+.workboard-header p {
+  color: var(--wb-faint);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.workboard-header .icon-button,
+.workboard-detail-header .icon-button,
+.workboard-section__heading .icon-button {
+  color: var(--wb-faint);
+  background: transparent;
+}
+
+.workboard-header .icon-button:hover:not(:disabled),
+.workboard-detail-header .icon-button:hover:not(:disabled),
+.workboard-section__heading .icon-button:hover:not(:disabled) {
+  color: var(--wb-ink);
+  background: var(--wb-hover);
+}
+
+.workboard-tabs {
+  flex: 0 0 auto;
+  gap: 0;
+  padding: 0 var(--wb-pad);
+  border-bottom: 1px solid var(--wb-line);
+}
+
+.workboard-tabs .tab {
+  min-height: 38px;
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  margin-right: 18px;
+  padding: 0;
+  color: var(--wb-faint);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.workboard-tabs .tab:hover {
+  color: var(--wb-ink-soft);
+}
+
+.workboard-tabs .tab--active {
+  color: var(--wb-ink);
+  font-weight: 600;
+}
+
+.workboard-tabs .tab::after {
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 1.5px;
+  border-radius: 0;
+}
+
+.workboard-tabs .tab--active::after {
+  background: var(--wb-ink);
+}
+
+.workboard-tabs .tab:focus-visible {
+  outline-offset: -3px;
+}
+
+.workboard-pane {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.workboard-pane[hidden] {
+  display: none;
+}
+
+.workboard-detail-header {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px 4px 8px;
+  border-bottom: 1px solid var(--wb-line);
+}
+
+.workboard-detail-header h3 {
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.workboard-file-mode {
+  display: flex;
+  align-self: flex-start;
+  gap: 2px;
+  margin: 11px 14px 0;
+  padding: 3px;
+  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.workboard-file-mode button {
+  display: flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 9px;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.workboard-file-mode button:hover {
+  color: var(--ink);
+}
+
+.project-inspector .workboard-scroll {
+  padding: 0 var(--wb-pad) 16px;
+}
+
+.workboard-content {
+  padding-top: 0;
+}
+
+.workboard-section {
+  min-width: 0;
+  padding: 16px 0 4px;
+}
+
+.workboard-section + .workboard-section {
+  border-top: 1px solid var(--wb-line);
+}
+
+.workboard-section__heading {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+/* Keeps the add button and the expand toggle on one line beside the title. */
+.workboard-section__actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+}
+
+.workboard-section__heading h3,
+.workboard-archive summary {
+  margin: 0;
+  padding: 0;
+  color: var(--wb-faint);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.workboard-section-link {
+  display: inline-flex;
+  min-height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 1px;
+  padding: 0;
+  color: var(--wb-faint);
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+}
+
+.workboard-section-link:hover {
+  color: var(--wb-ink-soft);
+  background: transparent;
+}
+
+.workboard-section-link .workboard-chevron {
+  width: 13px;
+  height: 13px;
+}
+
+.workboard-archive summary {
+  cursor: pointer;
+}
+
+.workboard-row,
+.workboard-session {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+  color: var(--wb-ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--wb-radius);
+  text-align: left;
+}
+
+.workboard-row {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+button.workboard-row:hover,
+.workboard-session:hover {
+  color: var(--wb-ink);
+  background: var(--wb-hover);
+}
+
+.workboard-row > svg,
+.workboard-session > svg {
+  flex: 0 0 auto;
+  color: var(--wb-faint);
+}
+
+.workboard-row .workboard-chevron {
+  width: 14px;
+  height: 14px;
+  color: var(--wb-faint);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+button.workboard-row:hover .workboard-chevron,
+button.workboard-row:focus-visible .workboard-chevron {
+  opacity: 1;
+}
+
+.workboard-row.workboard-attention {
+  min-height: 38px;
+  margin: 16px 0 0;
+  padding: 6px 8px;
+  color: var(--wb-ink);
+  background: var(--wb-surface-sunken);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+
+.workboard-row.workboard-attention:hover {
+  color: var(--wb-ink);
+  background: var(--wb-hover);
+  border-color: var(--wb-line-strong);
+}
+
+.workboard-attention > svg {
+  color: #a87831;
+}
+
+.workboard-progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0 0 10px;
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.workboard-progress progress {
+  width: 100%;
+  height: 3px;
+  accent-color: var(--wb-accent);
+}
+
+.workboard-progress progress::-webkit-progress-bar {
+  background: var(--wb-line);
+  border-radius: 999px;
+}
+
+.workboard-progress progress::-webkit-progress-value {
+  background: var(--wb-accent);
+  border-radius: 999px;
+}
+
+.workboard-row.workboard-current {
+  min-height: 40px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--wb-radius);
+}
+
+button.workboard-row.workboard-current:hover {
+  background: var(--wb-hover);
+}
+
+.workboard-row.workboard-current .workboard-row__meta {
+  color: var(--wb-faint);
+}
+
+.workboard-row.workboard-artifact {
+  min-height: 46px;
+  padding: 6px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--wb-radius);
+}
+
+.workboard-row.workboard-artifact + .workboard-artifact {
+  margin-top: 0;
+  border-top-color: var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+
+.workboard-row.workboard-artifact:hover {
+  background: var(--wb-hover);
+  border-color: var(--wb-line);
+}
+
+.workboard-row__stack {
+  display: grid;
+  gap: 1px;
+  line-height: 1.4;
+}
+
+.workboard-row__stack > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workboard-row__stack strong {
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.workboard-row__stack small {
+  color: var(--wb-faint);
+  font-size: 12px;
+}
+
+.workboard-row__main {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workboard-row__meta,
+.workboard-delta {
+  flex: 0 0 auto;
+  color: var(--wb-faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workboard-delta {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.workboard-delta--added {
+  color: #2c7a58;
+}
+
+.workboard-delta--removed {
+  color: #a8464f;
+}
+
+.workboard-agents,
+.workboard-sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workboard-agent__signal {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  margin: 0 2px;
+  background: #c3cace;
+  border-radius: 50%;
+}
+
+.workboard-agent__signal[data-state="active"] {
+  background: #2c7a58;
+}
+
+.workboard-agent__signal[data-state="waiting"],
+.workboard-row--pending > svg {
+  color: #b08134;
+}
+
+.workboard-agent__signal[data-state="waiting"] {
+  background: currentColor;
+}
+
+.workboard-sessions {
+  margin: 0 0 2px 15px;
+  padding-left: 8px;
+  border-left: 1px solid var(--wb-line);
+}
+
+.workboard-session {
+  min-height: 28px;
+  padding: 4px 6px;
+  color: var(--wb-muted);
+  font-size: 12px;
+}
+
+.workboard-empty {
+  margin: 0;
+  padding: 6px 0 2px;
+  color: var(--wb-faint);
+  font-size: 12.5px;
+}
+
+@media (max-width: 1160px) {
+  .app-shell .project-inspector {
+    z-index: 47;
+    width: min(440px, calc(100% - 24px));
+    max-width: none;
+    box-shadow: var(--shadow-panel);
+  }
+}
+
+@media (max-width: 680px) {
+  .app-shell:has(> .workspace-main:not([hidden]):not([inert]) :is(.message-composer, .agent-configuration-page)) > .toast-region {
+    top: 120px;
+    left: 50%;
+  }
+
+  .chat-header .workspace-return-button {
+    min-height: 36px;
+  }
+
+  .chat-workboard-toggle > span {
+    display: none;
+  }
+
+  .workspace-main,
+  .app-shell--settings .settings-view {
+    height: calc(100dvh - 82px);
+    margin: 8px;
+    border-radius: 14px;
+  }
+
+  .app-shell .project-inspector {
+    inset: 8px;
+    width: auto;
+    height: auto;
+    margin: 0;
+    border-radius: 16px;
+  }
+}
+
+.agent-library-list {
+  max-width: 1020px;
+  margin: 0 auto;
+  border-top: 1px solid var(--line);
+}
+
+.app-shell .library-view:not(.plugins-view) {
+  background: var(--surface);
+}
+
+.agent-library-row {
+  display: grid;
+  width: 100%;
+  min-height: 55px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, auto) 16px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 10px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.agent-library-row:hover,
+.agent-library-row:focus-visible {
+  background: var(--surface-muted);
+}
+
+.agent-library-row > span:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.agent-library-row strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.agent-library-row small,
+.agent-library-row__model,
+.agent-library-row > svg {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+
+.agent-library-row__model {
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  .workboard-row,
+  .workboard-session,
+  .workboard-tabs .tab,
+  .workboard-section-link,
+  .workboard-file-mode button {
+    min-height: 44px;
+  }
+
+  .workboard-header .icon-button,
+  .workboard-detail-header .icon-button,
+  .workboard-section__heading .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/*
+ * Workboard detail views and shared status labels.
+ * Status reads as a quiet text label with a leading dot rather than a filled
+ * pill. Colour appears only where a state genuinely needs attention.
+ */
+.app-shell .project-inspector .status-pill {
+  display: inline-flex;
+  min-height: 0;
+  align-items: center;
+  gap: 5px;
+  padding: 0;
+  color: var(--wb-faint);
+  background: transparent;
+  border-radius: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.app-shell .project-inspector .status-pill::before {
+  width: 5px;
+  height: 5px;
+  flex: 0 0 5px;
+  background: currentColor;
+  border-radius: 50%;
+  content: "";
+  opacity: 0.7;
+}
+
+.app-shell .project-inspector .status-pill--needs_confirmation {
+  color: #a87831;
+  background: transparent;
+}
+
+.app-shell .project-inspector .status-pill--pending,
+.app-shell .project-inspector .status-pill--queued,
+.app-shell .project-inspector .status-pill--delivered,
+.app-shell .project-inspector .status-pill--in_progress {
+  color: var(--wb-accent);
+  background: transparent;
+}
+
+.app-shell .project-inspector .status-pill--completed {
+  color: #2c7a58;
+  background: transparent;
+}
+
+.app-shell .project-inspector .status-pill--cancelled {
+  color: var(--wb-faint);
+  background: transparent;
+}
+
+.app-shell .project-inspector .status-pill--failed {
+  color: #a8464f;
+  background: transparent;
+}
+
+.app-shell .project-inspector .status-pill--blocked {
+  color: #a87831;
+  background: transparent;
+}
+
+.app-shell .project-inspector .agent-state-pill {
+  padding: 0;
+  color: var(--wb-faint);
+  background: transparent;
+  border-radius: 0;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.app-shell .project-inspector .agent-details,
+.app-shell .project-inspector .handoff-details {
+  animation: none;
+}
+
+.app-shell .project-inspector .agent-detail-hero {
+  gap: 11px;
+  margin-top: 14px;
+}
+
+.app-shell .project-inspector .agent-detail-hero .agent-cube {
+  color: var(--wb-muted);
+  background: transparent;
+  border-color: transparent;
+  border-radius: 8px;
+}
+
+.app-shell .project-inspector .agent-detail-hero .agent-cube--large {
+  width: 34px;
+  height: 34px;
+}
+
+.app-shell .project-inspector .agent-detail-hero h3,
+.app-shell .project-inspector .handoff-detail-heading h3 {
+  color: var(--wb-ink);
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.012em;
+}
+
+.app-shell .project-inspector .agent-detail-hero p,
+.app-shell .project-inspector .handoff-detail-heading p {
+  margin-top: 2px;
+  color: var(--wb-faint);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .inspector-section-heading {
+  min-height: 26px;
+  color: var(--wb-faint);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+.app-shell .project-inspector .inspector-section-heading small {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .project-inspector .inspector-section-heading .text-button {
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.app-shell .project-inspector .inspector-section-heading .text-button:hover {
+  color: var(--wb-ink);
+  background: transparent;
+}
+
+.app-shell .project-inspector .system-prompt-preview {
+  max-height: 260px;
+  padding: 11px 12px;
+  color: var(--wb-ink-soft);
+  background: var(--wb-surface-sunken);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  font-size: 11.5px;
+  line-height: 1.65;
+}
+
+.app-shell .project-inspector .auto-add-panel {
+  margin: 14px 0 0;
+  padding: 11px 12px;
+  background: var(--wb-surface-sunken);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+
+.app-shell .project-inspector .auto-add-title {
+  color: var(--wb-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.app-shell .project-inspector .auto-add-title svg {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .auto-add-panel p {
+  margin-top: 5px;
+  color: var(--wb-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.app-shell .project-inspector .switch-control > span:nth-of-type(1) {
+  width: 30px;
+  height: 18px;
+  background: #cfd5d8;
+}
+
+.app-shell .project-inspector .switch-control > span:nth-of-type(1)::after {
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  box-shadow: 0 1px 2px rgb(27 33 36 / 18%);
+}
+
+.app-shell .project-inspector .switch-control input:checked + span {
+  background: var(--wb-accent);
+}
+
+.app-shell .project-inspector .switch-control input:checked + span::after {
+  transform: translateX(12px);
+}
+
+.app-shell .project-inspector .detail-section {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--wb-line);
+}
+
+.app-shell .project-inspector .detail-list {
+  margin-top: 4px;
+}
+
+.app-shell .project-inspector .detail-list > div {
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 0;
+}
+
+.app-shell .project-inspector .detail-list dt {
+  color: var(--wb-faint);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .detail-list dd {
+  color: var(--wb-ink-soft);
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.55;
+}
+
+.app-shell .project-inspector .capability-heading {
+  padding: 8px 0 4px;
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.app-shell .project-inspector .capability-heading small {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+}
+
+.app-shell .project-inspector .detail-session-list {
+  gap: 0;
+}
+
+.app-shell .project-inspector .detail-session-list > button {
+  min-height: 40px;
+  gap: 9px;
+  padding: 7px 8px;
+  margin: 0 -8px;
+  width: calc(100% + 16px);
+  color: var(--wb-ink-soft);
+  border: 0;
+  border-radius: var(--wb-radius);
+}
+
+.app-shell .project-inspector .detail-session-list > button:hover {
+  background: var(--wb-hover);
+  border-color: transparent;
+}
+
+.app-shell .project-inspector .detail-session-list > button > svg:first-child {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .detail-session-list > button > svg:last-child {
+  color: var(--wb-faint);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.app-shell .project-inspector .detail-session-list > button:hover > svg:last-child,
+.app-shell .project-inspector .detail-session-list > button:focus-visible > svg:last-child {
+  opacity: 1;
+}
+
+.app-shell .project-inspector .detail-session-list strong {
+  color: var(--wb-ink);
+  font-size: 12.5px;
+  font-weight: 550;
+}
+
+.app-shell .project-inspector .detail-session-list small {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+}
+
+.app-shell .project-inspector .detail-muted {
+  color: var(--wb-faint);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .handoff-detail-heading {
+  gap: 10px;
+  margin: 14px 0 16px;
+}
+
+.app-shell .project-inspector .handoff-route {
+  gap: 6px;
+  padding: 11px 12px;
+  background: var(--wb-surface-sunken);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+}
+
+.app-shell .project-inspector .route-label {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+}
+
+.app-shell .project-inspector .route-agent strong {
+  margin-top: 2px;
+  color: var(--wb-ink);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.app-shell .project-inspector .route-agent button,
+.app-shell .project-inspector .route-agent small {
+  margin-top: 3px;
+  color: var(--wb-accent);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .route-agent small {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .route-arrow {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .handoff-reason {
+  margin: 4px 0 10px;
+  padding: 10px 12px;
+  color: var(--wb-ink-soft);
+  background: var(--wb-surface-sunken);
+  border: 1px solid var(--wb-line);
+  border-radius: var(--wb-radius);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.app-shell .project-inspector .handoff-marker {
+  background: var(--wb-accent);
+}
+
+.app-shell .project-inspector .handoff-marker--needs_confirmation {
+  background: #a87831;
+}
+
+.app-shell .project-inspector .handoff-marker--completed {
+  background: #2c7a58;
+}
+
+.app-shell .project-inspector .handoff-marker--cancelled,
+.app-shell .project-inspector .handoff-marker--failed {
+  background: #a8464f;
+}
+
+/* Todos */
+.app-shell .project-inspector .todo-progress {
+  gap: 7px;
+  padding: 2px 0 10px;
+  color: var(--wb-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .project-inspector .todo-progress svg {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .todo-item {
+  padding: 11px 0;
+  border-top: 1px solid var(--wb-line);
+}
+
+.app-shell .project-inspector .todo-item-heading strong {
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1.45;
+}
+
+.app-shell .project-inspector .todo-dispatches {
+  margin-top: 7px;
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .todo-dispatches summary {
+  gap: 3px;
+  color: var(--wb-faint);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .todo-dispatches summary:hover {
+  color: var(--wb-ink-soft);
+}
+
+.app-shell .project-inspector .todo-dispatch-list {
+  gap: 0;
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 1px solid var(--wb-line);
+}
+
+.app-shell .project-inspector .todo-dispatch-list li {
+  padding: 8px 0;
+  background: transparent;
+  border-radius: 0;
+}
+
+.app-shell .project-inspector .todo-dispatch-list li + li {
+  border-top: 1px solid var(--wb-line);
+}
+
+.app-shell .project-inspector .todo-dispatch-list p {
+  margin: 5px 0;
+  color: var(--wb-ink-soft);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.app-shell .project-inspector .todo-dispatch-footer {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+}
+
+.app-shell .project-inspector .todo-link {
+  gap: 5px;
+  color: var(--wb-accent);
+  font-size: 12px;
+}
+
+.app-shell .project-inspector .todo-link svg {
+  color: var(--wb-faint);
+}
+
+.app-shell .project-inspector .empty-state--compact {
+  padding: 28px 8px;
+}
+
+.app-shell .project-inspector .empty-state__icon {
+  width: 34px;
+  height: 34px;
+  color: var(--wb-faint);
+  background: transparent;
+  border: 1px solid var(--wb-line);
+  border-radius: 9px;
+}
+
+.app-shell .project-inspector .empty-state h3 {
+  margin: 12px 0 4px;
+  color: var(--wb-ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.app-shell .project-inspector .empty-state p {
+  color: var(--wb-faint);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+/* File view switch */
+.app-shell .project-inspector .workboard-file-mode {
+  gap: 0;
+  margin: 12px var(--wb-pad) 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--wb-line);
+  border-radius: 0;
+}
+
+.app-shell .project-inspector .workboard-file-mode button {
+  min-height: 32px;
+  gap: 6px;
+  padding: 0 0 8px;
+  margin-right: 16px;
+  color: var(--wb-ink);
+  border-radius: 0;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.app-shell .project-inspector .workboard-file-mode button:hover {
+  color: var(--accent-deep);
+}
+
+/* Resize handle */
+.app-shell .project-inspector .inspector-resize-handle::before {
+  background: var(--wb-line-strong);
+  opacity: 0;
+}
+
+.app-shell .project-inspector .inspector-resize-handle:hover::before,
+.app-shell .project-inspector .inspector-resize-handle:focus-visible::before,
+body.is-resizing-inspector .app-shell .project-inspector .inspector-resize-handle::before {
+  background: var(--wb-accent);
+  opacity: 1;
+}
+
+.app-shell .project-inspector .inspector-resize-handle::after {
+  background: var(--wb-accent);
+}
+
+/*
+ * Resize edges. The window is anchored to the top right, so the left edge and
+ * the bottom edge are the primary handles; corners combine both. The right and
+ * top edges are thinner because the window is already flush with them.
+ */
+.app-shell .project-inspector .inspector-resize-edge {
+  position: absolute;
+  z-index: 6;
+  touch-action: none;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="w"],
+.app-shell .project-inspector .inspector-resize-edge[data-edge="e"] {
+  top: 10px;
+  bottom: 10px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="w"] {
+  left: 0;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="e"] {
+  right: 0;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="n"],
+.app-shell .project-inspector .inspector-resize-edge[data-edge="s"] {
+  right: 10px;
+  left: 10px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="n"] {
+  top: 0;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="s"] {
+  bottom: 0;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="ne"],
+.app-shell .project-inspector .inspector-resize-edge[data-edge="nw"],
+.app-shell .project-inspector .inspector-resize-edge[data-edge="se"],
+.app-shell .project-inspector .inspector-resize-edge[data-edge="sw"] {
+  width: 14px;
+  height: 14px;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="nw"] {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="ne"] {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="sw"] {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.app-shell .project-inspector .inspector-resize-edge[data-edge="se"] {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+body.is-resizing-inspector {
+  user-select: none;
+}
+
+/* Pending confirmations badge in the window header */
+.app-shell .project-inspector .workboard-pending {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  color: #ffffff;
+  background: #a87831;
+  border: 0;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .project-inspector .workboard-pending:hover {
+  background: #8f6526;
+}
+
+/* Config form */
+.app-shell .project-inspector .agent-config-form {
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.app-shell .project-inspector .agent-config-form .field input,
+.app-shell .project-inspector .agent-config-form .field select {
+  min-height: 34px;
+  font-size: 12.5px;
+}
+
+.app-shell .project-inspector .agent-config-form .field textarea {
+  min-height: 120px;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.app-shell .project-inspector .form-actions .primary-button,
+.app-shell .project-inspector .form-actions .secondary-button {
+  min-height: 32px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.app-shell .project-inspector .config-footnote {
+  color: var(--wb-faint);
+  font-size: 11.5px;
+}
+
+/*
+ * Floating window: the panel is out of flow and sized by its content, so the
+ * scroll region fills the window height and scrolls inside it.
+ */
+.app-shell .project-inspector .workboard-pane {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.app-shell .project-inspector .inspector-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.app-shell .project-inspector .workboard-scroll {
+  padding-bottom: 14px;
+}
+
+/* 聊天顶栏的变更审查入口，与面包屑同排。 */
+.app-shell .chat-header .breadcrumbs {
+  flex: 0 1 auto;
+}
+
+.app-shell .chat-change-review-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 5px 11px;
+  color: var(--ink-soft);
+  font-size: 12.5px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.app-shell .chat-change-review-trigger:hover:not(:disabled) {
+  color: var(--ink);
+  background: var(--sidebar-hover);
+}
+
+.app-shell .chat-change-review-trigger:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* 概览的变更汇总胶囊：项目 · 分支 + 增删合计。 */
+.app-shell .workboard-change-capsule {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  color: var(--ink);
+  font-size: 12.5px;
+  text-align: left;
+  background: var(--wb-surface, #ffffff);
+  border: 1px solid var(--wb-line, #e8ebed);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.app-shell .workboard-change-capsule:hover {
+  background: var(--wb-hover, #f4f6f7);
+}
+
+.app-shell .workboard-change-capsule__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-shell .workboard-change-capsule__totals {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: baseline;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-shell .workboard-change-capsule__add {
+  color: #1a7f4b;
+  font-weight: 600;
+}
+
+.app-shell .workboard-change-capsule__del {
+  color: #b84c58;
+  font-weight: 600;
+}
