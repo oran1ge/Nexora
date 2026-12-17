@@ -15,7 +15,7 @@ release_root="$install_root/release"
 runtime_root="$install_root/runtime"
 database="$state_root/nexora.sqlite3"
 
-test -s "$repo_root/demo/web/dist/index.html"
+test -s "$repo_root/web/dist/index.html"
 if ! command -v curl >/dev/null 2>&1; then
     apt-get update -qq && apt-get install -y -qq curl
 fi
@@ -26,7 +26,9 @@ fi
 install -d -m 0755 "$install_root" "$release_root"
 install -d -m 0750 -o "$service_user" -g "$service_user" "$state_root" "$runtime_root"
 install -d -m 0750 /etc/nexora-ict-demo
-cp -R "$repo_root/demo" "$release_root"
+install -d -m 0755 "$release_root/web"
+cp -R "$repo_root/nexora" "$repo_root/scripts" "$release_root/"
+cp -R "$repo_root/web/dist" "$release_root/web/"
 
 uv_bin="$runtime_root/bin/uv"
 if [[ ! -x "$uv_bin" ]]; then
@@ -69,7 +71,7 @@ fi
 
 if [[ ! -s "$database" ]]; then
     runuser -u "$service_user" -- "$runtime_root/venv/bin/python" \
-        "$release_root/demo/scripts/seed_workboard_demo.py" --database "$database"
+        "$release_root/scripts/seed_workboard_demo.py" --database "$database"
 fi
 
 cat >/etc/systemd/system/"$unit".service <<'UNIT'
@@ -82,11 +84,11 @@ After=network-online.target
 Type=simple
 User=nexora-ict
 Group=nexora-ict
-WorkingDirectory=/opt/nexora-ict-demo/release/demo
+WorkingDirectory=/opt/nexora-ict-demo/release
 Environment="HOME=/var/lib/nexora-ict-demo"
 Environment="NEXORA_DATABASE=/var/lib/nexora-ict-demo/nexora.sqlite3"
 EnvironmentFile=-/etc/nexora-ict-demo/nexora.env
-ExecStart=/opt/nexora-ict-demo/runtime/venv/bin/uvicorn nexora_demo.app:app --host 0.0.0.0 --port 8765 --workers 1 --timeout-graceful-shutdown 5
+ExecStart=/opt/nexora-ict-demo/runtime/venv/bin/uvicorn nexora.app:app --host 0.0.0.0 --port 8765 --workers 1 --timeout-graceful-shutdown 5
 Restart=on-failure
 NoNewPrivileges=yes
 PrivateTmp=yes

@@ -16,7 +16,7 @@
 
 内置 Skill 的适用场景和预期产出从 `SKILL.md` 的 `description` 读取，插件库和模型使用同一份描述。项目会话和日常助手按任务用 `read_agent_skill` 读取已启用的正文。发起推演时，调度 Agent 根据议题从各角色已启用的 Skill 中选择本次需要的项。后台校验选择并保存正文快照，房间提供基础讨论和组织 Skill。
 
-日常助手默认启用「配置 Agent」。它指导如何组织角色目标、行动条件、完成依据和权限边界，如何选择 Skills 与工具，以及如何为资料库模板准备待确认的变更草稿。 [配置 Agent Skill](../../demo/nexora_demo/skills/agent-configuration/SKILL.md)
+日常助手默认启用「配置 Agent」。它指导如何组织角色目标、行动条件、完成依据和权限边界，如何选择 Skills 与工具，以及如何为资料库模板准备待确认的变更草稿。 [配置 Agent Skill](../../nexora/skills/agent-configuration/SKILL.md)
 
 ## 工具说明
 

@@ -5,7 +5,7 @@ set -euo pipefail
 export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
 
 nexora_root="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$nexora_root/demo"
+cd "$nexora_root"
 
 nexora_port="${NEXORA_PORT:-8765}"
 if [[ ! "$nexora_port" =~ ^[0-9]{1,5}$ ]] || (( 10#$nexora_port < 1 || 10#$nexora_port > 65535 )); then
@@ -43,4 +43,4 @@ printf '正在构建前端…\n'
 npm --prefix web run build
 
 printf '\nNexora 工作区 %s\n启动完成后打开以上地址。按 Ctrl+C 停止服务。\n\n' "$nexora_url"
-exec uv run --locked uvicorn nexora_demo.app:app --host 127.0.0.1 --port "$nexora_port" --workers 1 --timeout-graceful-shutdown 5
+exec uv run --locked uvicorn nexora.app:app --host 127.0.0.1 --port "$nexora_port" --workers 1 --timeout-graceful-shutdown 5
