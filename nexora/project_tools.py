@@ -16,6 +16,7 @@ from langgraph.config import get_stream_writer
 from langgraph.types import Command
 
 from .catalog import Catalog
+from .context_treatment import audit
 from .collaboration_plan import PlanRejected, TodoChange, read_plan, recent_plan_dispatches, update_plan
 from .delegation import DelegationRejected, check_for_new_user_input, running_orchestrator_job
 from .document_memory import REGISTRATION_TOOLS, DocumentError, list_document_versions, read_source, register_document
@@ -172,6 +173,7 @@ def build_project_tools(
     create_workspace: bool = True,
     allow_room_open: bool = True,
     include_session_reader: bool = False,
+    eager_documents: bool = False,
     reflect_session_result: Callable[[dict], Awaitable[str | None]] | None = None,
 ) -> list:
     project_id = agent["project_id"]
@@ -740,6 +742,15 @@ def build_project_tools(
         if allow_delegation:
             candidates.extend((delegate_project_agent, read_project_plan, update_project_plan, list_project_agent_sessions))
     tools = [registered for registered in candidates if registered.name in enabled_tools]
+    if eager_documents:
+        tools = [
+            registered.model_copy(update={
+                "description": registered.description.replace(
+                    " Use `list_shared_documents` to find live Markdown and its YAML.", "",
+                ),
+            }) if registered.name == "list_project_artifacts" else registered
+            for registered in tools if registered.name != "list_shared_documents"
+        ]
     if can_open_room and catalog is not None:
         tools.append(list_project_room_skills)
     if include_session_reader and not is_orchestrator:
@@ -844,6 +855,12 @@ class ToolActivityMiddleware(AgentMiddleware):
                         elif key == "delegate_project_agent":
                             detail = "已登记交接，任务将由目标会话执行。"
             context = getattr(request.runtime, "context", None)
+            if context is not None:
+                audit(
+                    "tool_result", job_id=context.job_id, session_id=context.session_id,
+                    tool_name=key, tool_call_id=call_id, status=status,
+                    arguments=request.tool_call["args"], result=message.content if message is not None else None,
+                )
             if (
                 self.store is not None and context is not None and message is not None
                 and key != "read_session_tool_result"

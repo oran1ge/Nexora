@@ -67,10 +67,14 @@ def handoff_view(row: dict) -> dict:
 
 
 class ChatStore:
-    def __init__(self, connection: aiosqlite.Connection, *, context_experiment: str = "E"):
+    def __init__(
+        self, connection: aiosqlite.Connection, *, context_experiment: str = "E",
+        handoff_context: str = "progressive",
+    ):
         self.connection = connection
         self.lock = Lock()
         self.context_experiment = context_experiment
+        self.handoff_context = handoff_context
 
     async def setup(self) -> None:
         schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")

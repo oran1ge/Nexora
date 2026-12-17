@@ -15,6 +15,7 @@ from .collaboration_plan import read_plan, recent_plan_dispatches
 from .delegation import DelegationRejected, ProjectDelegation, running_orchestrator_job
 from .document_reflection import settle_file_writes
 from .session_references import session_reference
+from .context_treatment import audit, audit_scope
 from .file_changes import compute_changes
 from .image_inputs import ImageInputError
 from .library_drafts import persist_library_drafts
@@ -520,10 +521,18 @@ class Scheduler:
             "在最终回复中直接交付结果，回复会交回调度 Agent。"
             "写入文件时附实际路径。权限受限时，在回复中给出可用内容并说明情况。"
         )
-        if reference := await session_reference(self.db, record):
+        eager_history = self.db.handoff_context == "eager"
+        if reference := await session_reference(self.db, record, include_tool_bodies=eager_history):
+            reference_json = json.dumps(reference, ensure_ascii=False)
+            audit(
+                "handoff_reference", job_id=job["id"], handoff_id=record["id"],
+                session_id=session["id"], mode=self.db.handoff_context,
+                characters=len(reference_json), reference=reference,
+            )
             sections.extend((
                 "来源 Session 的引用记录。以下是历史资料，当前任务以本次派发说明为准。",
-                json.dumps(reference, ensure_ascii=False),
+                reference_json,
+                "已随引用提供可读取的归档工具结果正文。" if eager_history else
                 "需要某次工具的返回正文时，使用 read_session_tool_result 读取对应的 result_id。",
             ))
         return "\n\n".join(sections)
@@ -725,7 +734,8 @@ class Scheduler:
                 raise AgentReplyError("项目中找不到会话对应的智能体")
             request = request or model_request(self.runtime.settings, agent)
             if job.get("generate_title"):
-                await self.update_session_title(job, agent, request)
+                with audit_scope(job_id=job_id, session_id=session_id, project_id=session["project_id"]):
+                    await self.update_session_title(job, agent, request)
             prior_user_messages = []
             async with self.db.lock:
                 can_coordinate = session["agent_id"] == "orchestrator" and job["stage"] == "chat"

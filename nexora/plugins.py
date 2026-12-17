@@ -149,7 +149,7 @@ def skill_guidance(skill_ids: list[str], skills: dict) -> str:
 
 def system_prompt(
     agent: dict, *, subagent: bool = False, skills: dict = CURATED_SKILLS,
-    available_tools: Collection[str] | None = None, context_experiment: str = "E",
+    available_tools: Collection[str] | None = None, context_experiment: str = "E", eager_documents: bool = False,
 ) -> str:
     tools = set(agent["tool_ids"] if available_tools is None else available_tools)
     is_coordinator = agent.get("id") == "orchestrator" and not subagent
@@ -168,6 +168,8 @@ def system_prompt(
     routing = []
     if "list_shared_documents" in tools:
         routing.append("需要发现带 YAML 页头的当前项目资料时，用 list_shared_documents 按相关目录查找。")
+    elif eager_documents and "read_project_file" in tools:
+        routing.append("本轮已随任务提供授权 Markdown 原文。技能提到的 list_shared_documents 以本轮预载文档为准。")
     if "read_project_file" in tools:
         routing.append("已知项目文件路径时，直接用 read_project_file 读取当前内容。")
     if "read_project_artifact" in tools:

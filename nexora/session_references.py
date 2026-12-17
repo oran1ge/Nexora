@@ -62,7 +62,7 @@ def handoff_receipt_text(reply: str | None, error: str | None) -> str:
     return "\n\n".join(part for part in (error, reply) if part and part.strip()) or "本次派发已结束。"
 
 
-async def session_reference(store: "ChatStore", handoff: dict) -> dict | None:
+async def session_reference(store: "ChatStore", handoff: dict, *, include_tool_bodies: bool = False) -> dict | None:
     if store.context_experiment == "A" or handoff["status"] == "cancelled":
         return None
     if not (session_id := handoff["reference_session_id"]):
@@ -133,11 +133,18 @@ async def session_reference(store: "ChatStore", handoff: dict) -> dict | None:
                 if result is None:
                     records.append({"kind": "tool", "name": activity["label"], "status": activity["status"]})
                 else:
-                    records.append({
+                    record = {
                         "kind": "tool", "name": result["tool_name"],
                         "arguments": json.loads(result["arguments_json"]), "result_id": result["id"],
                         "characters": result["characters"], "status": result["status"],
-                    })
+                    }
+                    if include_tool_bodies:
+                        full_result = await referenced_tool_result(
+                            store, handoff["target_session_id"], result["id"], handoff["id"],
+                        )
+                        if full_result is not None:
+                            record["content"] = full_result["content"]
+                    records.append(record)
         records.extend(
             {"kind": "reflection", "text": note} for note in dispatch_notes.get(turn["id"], ())
         )

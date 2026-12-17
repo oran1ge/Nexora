@@ -63,6 +63,7 @@ def gateway(release_stream):
             self.headers = []
             self.reflections = []
             self.reference_reflections = []
+            self.eager_reference = False
             self.fail_reference_reflection = False
             self.expect_inherited_reflection = True
             self.title_requests = []
@@ -760,6 +761,16 @@ def gateway(release_stream):
                     return
                 self.respond_stream(model, "已复用 Reviewer 的读取经验。" if inherited else "已完成独立核验。", False)
                 return
+            if requests.eager_reference:
+                content = next(
+                    record["content"] for record in records
+                    if record.get("name") == "read_project_file" and "content" in record
+                )
+                assert json.loads(content)["content"] == REFERENCE_EVIDENCE
+                assert "历史私有推理标记" not in json.dumps(reference, ensure_ascii=False)
+                assert "read_session_tool_result" not in {tool["function"]["name"] for tool in body["tools"]}
+                self.respond_stream(model, "工具证据全文已核对。", False)
+                return
             result_id = next((
                 record["result_id"] for record in records
                 if record.get("name") == "read_project_file" and record.get("result_id")
@@ -858,7 +869,10 @@ def gateway(release_stream):
             worker.join()
 
 
-def open_demo(base_url, database, model="trae-cn/test-model", *, local_skill_roots=(), context_experiment="E"):
+def open_demo(
+    base_url, database, model="trae-cn/test-model", *, local_skill_roots=(), context_experiment="E",
+    document_context="progressive", handoff_context="progressive",
+):
     assert importlib.util.find_spec("nexora"), "Demo 应提供可启动的 FastAPI 应用"
     from nexora.app import create_app
     from nexora.config import Settings
@@ -870,6 +884,8 @@ def open_demo(base_url, database, model="trae-cn/test-model", *, local_skill_roo
         database=database,
         local_skill_roots=local_skill_roots,
         context_experiment=context_experiment,
+        document_context=document_context,
+        handoff_context=handoff_context,
     )
     return TestClient(create_app(settings))
 
@@ -952,6 +968,71 @@ def test_cross_session_tool_result_reflection_workflow(gateway, tmp_path, group,
             if message["role"] == "tool"
         ]
         assert len(requests.reference_reflections) == expected_reflection_calls
+
+
+def test_eager_document_and_handoff_context_reaches_provider(gateway, tmp_path):
+    from nexora.context_treatment import PRELOAD_MARKER
+    from nexora.local_shell import workspace_directory
+
+    base_url, requests = gateway
+    requests.eager_reference = True
+    requests.expect_inherited_reflection = False
+    database = tmp_path / "eager.sqlite3"
+    workspace = workspace_directory(database, "nexora")
+    workspace.mkdir(parents=True)
+    (workspace / "evidence.txt").write_text(REFERENCE_EVIDENCE, encoding="utf-8")
+    (workspace / "plain.md").write_text("预载的普通文档", encoding="utf-8")
+    (workspace / "registered.md").write_text("---\ntitle: 雾河\n---\n预载的标记文档", encoding="utf-8")
+    (workspace / ".git").mkdir()
+    (workspace / ".git" / "hidden.md").write_text("保留目录中的文档", encoding="utf-8")
+
+    with open_demo(base_url, database, document_context="eager", handoff_context="eager") as client:
+        coordinator = start_session(client, "orchestrator")
+        response = client.post(f"/api/sessions/{coordinator}/collaborations", json={"content": REFERENCE_REQUEST})
+        assert response.status_code == 202, response.text
+        finished = wait_workspace(client, "nexora", lambda data: any(
+            handoff["reason"] == REFERENCE_VERIFY_TASK and handoff["status"] == "completed"
+            for handoff in data["handoffs"]
+        ))
+        review = next(handoff for handoff in finished["handoffs"] if handoff["reason"] == REFERENCE_REVIEW_TASK)
+        messages = client.get(f"/api/sessions/{review['target_session_id']}/messages").json()["messages"]
+        assert messages[-1]["content"] == "工具证据全文已核对。"
+        assert all(PRELOAD_MARKER not in message["content"] for message in messages)
+        payloads = [body for _, _, body in requests if body.get("tools")]
+        assert payloads
+        for body in payloads:
+            schemas = {tool["function"]["name"] for tool in body["tools"]}
+            assert not schemas.intersection({"list_shared_documents", "read_session_tool_result"})
+            inputs = [message["content"] for message in body["messages"] if message["role"] == "user"]
+            assert sum(PRELOAD_MARKER in content for content in inputs) == 1
+            assert "预载的普通文档" in inputs[-1] and "预载的标记文档" in inputs[-1]
+            assert "保留目录中的文档" not in inputs[-1]
+        assert not requests.reference_reflections
+
+
+def test_document_preload_honors_read_scope_and_pins_the_current_job(tmp_path):
+    from nexora.context_treatment import preload_documents
+
+    workspace = tmp_path / "story"
+    public = workspace / "readable" / "chapters"
+    public.mkdir(parents=True)
+    outside = workspace / "private.md"
+    outside.write_text("其他范围的原文", encoding="utf-8")
+    chapter = public / "chapter.md"
+    chapter.write_text("当前原文", encoding="utf-8")
+    (public / "other.md").symlink_to(outside)
+    database = tmp_path / "data" / "experiment.sqlite3"
+    scope = ["readable/chapters"]
+
+    first = preload_documents(database, workspace, scope, 1)
+    assert "当前原文" in first
+    assert "其他范围的原文" not in first
+    assert "other.md" not in first
+    chapter.write_text("后续修改", encoding="utf-8")
+    assert preload_documents(database, workspace, scope, 1) == first
+    assert "后续修改" in preload_documents(database, workspace, scope, 2)
+    with pytest.raises(ValueError, match="授权已更改"):
+        preload_documents(database, workspace, [], 1)
 
 
 def test_first_message_creates_a_titled_project_session_with_its_image(gateway, tmp_path):
